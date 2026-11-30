@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B1120">
+<title>Once Upon a Troubled Time</title>
+<meta name="description" content="An interactive map poster: how political uncertainty, conservative gender expectations, and economic insecurity in 1800s Germany shaped the Brothers Grimm's fairy tales.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230B1120'/%3E%3Cpath d='M9 22L16 9l7 13z' fill='none' stroke='%23EEE7D7' stroke-width='1.5'/%3E%3Ccircle cx='16' cy='9' r='3.2' fill='%23E8B54A'/%3E%3Ccircle cx='9' cy='22' r='3.2' fill='%23E88A9C'/%3E%3Ccircle cx='23' cy='22' r='3.2' fill='%236FCBA5'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header class="hud">
+  <span class="hud-title">Once Upon a Troubled Time</span>
+  <span class="hud-progress" id="progress" aria-live="polite"></span>
+  <div class="hud-actions">
+    <button class="pill" type="button" id="overviewBtn">Overview</button>
+    <button class="pill" type="button" id="sourcesBtn"><span class="long">Works cited</span><span class="short">Sources</span></button>
+    <button class="pill ghost" type="button" id="resetBtn"><span class="long">Start over</span><span class="short">Restart</span></button>
+  </div>
+</header>
+
+<div class="viewport" id="viewport">
+  <div class="world" id="world">
+    <div class="regions" id="regions" aria-hidden="true"></div>
+    <svg class="edges" id="edges" width="2400" height="1800" viewBox="0 0 2400 1800" aria-hidden="true"></svg>
+    <div class="labels" id="labels"></div>
+    <div class="nodes" id="nodes"></div>
+  </div>
+</div>
+
+<p class="drag-hint" id="dragHint">Drag to look around · scroll or pinch to zoom</p>
+
+<aside class="panel" id="panel" hidden aria-live="polite">
+  <button class="panel-close" type="button" id="panelClose" aria-label="Close panel">×</button>
+  <div class="panel-body" id="panelBody"></div>
+</aside>
+
+<div class="modal" id="sources" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="sourcesTitle">
+    <div class="modal-head"><h2 id="sourcesTitle">Works cited</h2><button class="pill" type="button" id="sourcesClose">Close</button></div>
+    <div class="works">
+      <h3>Primary sources</h3>
+      <p>Grimm, Jacob, and Wilhelm Grimm. "The Bremen Town Musicians." <i>Kinder- und Hausmärchen</i>, 2nd ed., Realschulbuchhandlung, 1819. <i>The Bremen Town Musicians</i>, sites.pitt.edu/~dash/type0130.html. Accessed 17 Oct. 2026.</p>
+      <p>Grimm, Jacob, and Wilhelm Grimm. "The Fisherman and His Wife." <i>Kinder- und Hausmärchen</i>, Realschulbuchhandlung, 1812. <i>Grimms' Fairy Tales</i>, www.grimmstories.com/en/grimm_fairy-tales/the_fisherman_and_his_wife. Accessed 17 Oct. 2026.</p>
+      <p>Grimm, Jacob, and Wilhelm Grimm. "Rapunzel." <i>Kinder- und Hausmärchen</i>, Realschulbuchhandlung, 1812; 2nd ed., 1819; 7th ed., Dieterich, 1857.</p>
+      <p>Grimm, Jacob, and Wilhelm Grimm. "Six Soldiers of Fortune." <i>Kinder- und Hausmärchen</i>, 2nd ed., Realschulbuchhandlung, 1819. <i>Grimms' Fairy Tales</i>, www.grimmstories.com/en/grimm_fairy-tales/six_soldiers_of_fortune. Accessed 17 Oct. 2026.</p>
+      <p>Grimm, Jacob, and Wilhelm Grimm. "Snow White." <i>Kinder- und Hausmärchen</i>, Realschulbuchhandlung, 1812; 2nd ed., 1819.</p>
+      <h3>Secondary sources</h3>
+      <p>Banks, Monique. "Rewards and Punishments as Developing Gendered Ideologies in Grimm Brothers' Briar Rose." <i>Literator</i>, vol. 41, no. 1, 2020, pp. 1–9, doi.org/10.4102/lit.v41i1.1618.</p>
+      <p>Kapitiarachchige, L. W. "Class Struggle, Labour and the Restoration of Social Order in Selected Grimm Fairy Tales: A Marxist Reading." <i>International Journal of Research and Innovation in Social Science</i>, vol. 10, no. 8, 2026, pp. 3234–42, doi.org/10.47772/IJRISS.2026.100800220.</p>
+      <p>Norberg, Jakob. <i>The Brothers Grimm and the Making of German Nationalism</i>. Cambridge UP, 2022, doi.org/10.1017/9781009063890.</p>
+      <p>Panttaja, Elisabeth. "Making Reality Evident: Feminine Disempowerment and Reempowerment in Two Grimm's Fairytales." <i>Folklore Forum</i>, vol. 21, no. 2, 1988, pp. 166–80, hdl.handle.net/2022/2045.</p>
+      <p>Tratnik, Polona. "Fairy Tales in Service of Political Projects: 'Hansel and Gretel' in Changing Political Regimes." <i>Marvels &amp; Tales</i>, vol. 38, no. 1, 2024, pp. 43–57, doi.org/10.1353/mat.2024.a937536.</p>
+    </div>
+  </div>
+</div>
+
+<script src="js/main.js"></script>
+</body>
+</html>
