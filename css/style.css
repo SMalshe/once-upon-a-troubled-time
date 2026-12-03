@@ -119,9 +119,11 @@ body.connected .edge.cross.on{animation:glow 2.6s ease-in-out infinite .6s}
 .link-label.on{opacity:1}
 .link-label button{border:1.5px dashed var(--ink-3);background:var(--map);color:var(--ink);border-radius:99px;padding:4px 12px;font-size:.78rem;font-weight:700;cursor:pointer;white-space:nowrap}
 .link-label button:hover{border-style:solid;border-color:var(--ink-2)}
-.link-label p{display:none;width:260px;margin-top:6px;padding:10px 12px;background:var(--panel);border:1.5px solid var(--line);border-radius:12px;font-size:.88rem;box-shadow:0 14px 34px -14px rgba(0,0,0,.7)}
+.link-label .pop{display:none;width:260px;margin-top:6px;padding:10px 12px;background:var(--panel);border:1.5px solid var(--line);border-radius:12px;font-size:.88rem;box-shadow:0 14px 34px -14px rgba(0,0,0,.7);gap:8px}
 .link-label.open{z-index:6}
-.link-label.open p{display:block}
+.link-label.open .pop{display:grid}
+.edit-in{display:none}
+body.editing .edit-in{display:block}
 .link-label.open button{border-style:solid;border-color:var(--ink);background:var(--ink);color:var(--on-c)}
 
 /* ---------- Details panel ---------- */
@@ -176,6 +178,24 @@ body.connected .edge.cross.on{animation:glow 2.6s ease-in-out infinite .6s}
 .works p{padding-left:2em;text-indent:-2em;overflow-wrap:anywhere;font-size:.94rem}
 
 /* ---------- Phones: panel becomes a bottom sheet ---------- */
+/* ---------- Edit mode ---------- */
+.pill.edit{background:var(--ink);color:var(--on-c);border-color:var(--ink)}
+.edit-bar{position:fixed;z-index:29;top:var(--hud);left:0;right:0;display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  padding:8px max(16px,env(safe-area-inset-right)) 8px max(16px,env(safe-area-inset-left));
+  background:color-mix(in srgb,var(--auth) 16%,var(--bg));border-bottom:1px solid color-mix(in srgb,var(--auth) 40%,var(--line));font-size:.88rem}
+.edit-bar #editStatus{margin-right:auto;font-weight:600}
+.edit-bar #editStatus.bad{color:var(--obey)}
+.edit-dot{width:9px;height:9px;border-radius:50%;background:var(--auth);box-shadow:0 0 0 4px color-mix(in srgb,var(--auth) 25%,transparent)}
+@media (min-width:900px){ body.editing .panel{top:calc(var(--hud) + 62px)} }
+[contenteditable="true"]{outline:1.5px dashed color-mix(in srgb,var(--ink-2) 55%,transparent);outline-offset:2px;border-radius:4px;cursor:text}
+[contenteditable="true"]:hover{outline-color:var(--ink-2)}
+[contenteditable="true"]:focus{outline:2px solid var(--auth);background:color-mix(in srgb,var(--auth) 8%,transparent)}
+.edit-fields{display:grid;gap:6px;padding:10px 12px;border-radius:12px;background:var(--panel-2);border:1.5px dashed var(--line)}
+.edit-fields label{display:grid;gap:4px;font-size:.78rem;font-weight:700;letter-spacing:.04em;color:var(--ink-2)}
+.edit-fields input,.edit-in{width:100%;padding:7px 10px;border-radius:8px;border:1.5px solid var(--line);background:var(--bg);font-size:.95rem;font-weight:600}
+.edit-fields input:focus,.edit-in:focus{outline:2px solid var(--auth);border-color:transparent}
+.body{display:grid;gap:13px}
+
 @media (max-width:899px){
   .panel{left:10px;right:10px;top:auto;bottom:max(10px,env(safe-area-inset-bottom));width:auto;max-height:56dvh;animation:rise .45s ease}
   @keyframes rise{from{opacity:0;transform:translateY(24px)}}

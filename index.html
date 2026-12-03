@@ -15,11 +15,19 @@
   <span class="hud-title">Once Upon a Troubled Time</span>
   <span class="hud-progress" id="progress" aria-live="polite"></span>
   <div class="hud-actions">
+    <button class="pill edit" type="button" id="editBtn" hidden>Edit text</button>
     <button class="pill" type="button" id="overviewBtn">Overview</button>
     <button class="pill" type="button" id="sourcesBtn"><span class="long">Works cited</span><span class="short">Sources</span></button>
     <button class="pill ghost" type="button" id="resetBtn"><span class="long">Start over</span><span class="short">Restart</span></button>
   </div>
 </header>
+
+<div class="edit-bar" id="editBar" hidden>
+  <span class="edit-dot" aria-hidden="true"></span>
+  <span id="editStatus" aria-live="polite"></span>
+  <button class="pill" type="button" id="editEnding">Edit the ending</button>
+  <button class="pill edit" type="button" id="editDone">Done</button>
+</div>
 
 <div class="viewport" id="viewport">
   <div class="world" id="world">

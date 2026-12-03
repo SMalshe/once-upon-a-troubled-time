@@ -1,20 +1,32 @@
-(() => {
+(async () => {
 'use strict';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const esc = s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 
 /* ======================================================================
-   CONTENT
+   EDITED TEXT
+   Anything changed in Edit mode is saved to content.json and overrides the
+   defaults below. An empty content.json ({}) means "use the defaults".
    ====================================================================== */
-const THESIS = 'The Grimms\' fairy tales reflect the <span class="cl auth">political uncertainty</span>, <span class="cl obey">conservative gender expectations</span>, and <span class="cl labor">economic insecurity</span> of nineteenth-century Germany through their portrayals of <span class="cl auth">authority</span>, <span class="cl obey">obedience</span>, and <span class="cl labor">the treatment of people whose labor is no longer valued</span>.';
+let C = {};
+try { const r = await fetch('content.json', { cache: 'no-store' }); if (r.ok) C = await r.json(); } catch (e) { /* opened as a file: use defaults */ }
+C.nodes = C.nodes || {}; C.links = C.links || {}; C.widgets = C.widgets || {};
+
+/* ======================================================================
+   DEFAULT CONTENT
+   ====================================================================== */
+let TH_TITLE = 'Once Upon a Troubled Time';
+let TH_RQ = 'To what extent did the political instability, cultural shifts, and economic conditions of 1800s Germany influence the themes in the Brothers Grimm\'s fairy tales?';
+let THESIS = 'The Grimms\' fairy tales reflect the <span class="cl auth">political uncertainty</span>, <span class="cl obey">conservative gender expectations</span>, and <span class="cl labor">economic insecurity</span> of nineteenth-century Germany through their portrayals of <span class="cl auth">authority</span>, <span class="cl obey">obedience</span>, and <span class="cl labor">the treatment of people whose labor is no longer valued</span>.';
+if (C.thesis) { TH_TITLE = C.thesis.title || TH_TITLE; TH_RQ = C.thesis.rq || TH_RQ; THESIS = C.thesis.html || THESIS; }
 
 const sec = (label, html) => `<div class="sec"><span class="label">${label}</span><p>${html}</p></div>`;
 const facts = rows => `<div class="facts">${rows.map(([y, t]) => `<div><b>${y}</b><span>${t}</span></div>`).join('')}</div>`;
 const conn = (title, html) => `<div class="conn"><span class="label">New connection</span><b>${title}</b><span>${html}</span></div>`;
 const cite = s => `<p class="cite">Sources · ${s}</p>`;
 
-// Positions are in map coordinates. The map is 2400 × 1800 and has hard edges.
 const W = 2400, H = 1800;
 const state = {};
 const NODES = {
@@ -46,9 +58,7 @@ const NODES = {
     more: () => sec('The story', 'A soldier serves his king faithfully through a war, then is dismissed with three Heller. With five companions with strange gifts, he survives the king\'s tricks (a deadly race, an iron room heated from below, cavalry sent after them) and carries off the kingdom\'s gold.')
       + sec('The argument', 'Authority here is petty and dangerous. The king underpays the man who fought for him, then tries to kill the people who beat him fairly. The six win, but the king keeps his crown. The power shifts; the system stays.')
       + sec('The context', 'Added in 1819, four years after the Congress of Vienna put the old princes back on their thrones, and the same year the Carlsbad Decrees brought censorship.')
-      + (state.labor === 'open'
-        ? conn('↔ Labor', 'This story belongs to two arguments: a king who abuses power, and a worker thrown away after his service.')
-        : '<p class="hint">This story isn\'t finished with you yet. Keep exploring.</p>')
+      + '<div data-dyn="soldiers-tail"></div>'
       + cite('Norberg 2022 · Kapitiarachchige 2026')
   },
 
@@ -102,6 +112,11 @@ const NODES = {
       + cite('Kapitiarachchige 2026')
   }
 };
+// apply saved edits to the bubbles and panels
+Object.entries(C.nodes).forEach(([id, o]) => {
+  const n = NODES[id]; if (!n || id === 'thesis') return;
+  ['short', 'title', 'kicker', 'body'].forEach(k => { if (typeof o[k] === 'string') n[k] = o[k]; });
+});
 
 const ORDER = ['thesis', 'auth', 'fisherman', 'soldiers', 'obey', 'snowwhite', 'rapunzel', 'labor', 'bremen'];
 
@@ -120,6 +135,11 @@ const EDGES = [
   { a: 'soldiers', b: 'bremen', cross: true, k: -.25, label: 'Thrown away after service', text: 'Both tales joined the collection in 1819. Both begin with years of service and a worthless reward: three Heller, or no more feed.' },
   { a: 'snowwhite', b: 'bremen', cross: true, k: .28, label: 'Work for a place to live', text: 'Snow White may stay only if she keeps house. The animals are thrown out once they can\'t work. In both, a place to live depends on being useful.' }
 ];
+EDGES.forEach(e => {
+  e.key = `${e.a}-${e.b}`;
+  const o = C.links[e.key];
+  if (e.cross && o) { if (typeof o.label === 'string') e.label = o.label; if (typeof o.text === 'string') e.text = o.text; }
+});
 
 const REGIONS = [
   { part: 'auth', text: 'Authority', x: 470, y: 790 },
@@ -127,21 +147,46 @@ const REGIONS = [
   { part: 'obey', text: 'Obedience', x: 1200, y: 1680 }
 ];
 
-const FINALE = () => `<span class="kicker">The whole map</span>
+// The finale's thesis is filled in from the thesis circle, so it never drifts.
+const FINALE_DEFAULT = `<span class="kicker">The whole map</span>
   <h2>Everything is connected</h2>
-  <p class="thesis">${THESIS}</p>
+  <p class="thesis" data-thesis=""></p>
   <p>The three arguments are not separate. <i>Six Soldiers of Fortune</i> belongs to two of them, and the dashed lines link stories across all three: women and power, the 1819 rewrites, work thrown away after service, and work in exchange for a place to live.</p>
   <details class="extent"><summary>To what extent?</summary>
     <p>The clearest deliberate changes are about gender: Rapunzel's pregnancy and Snow White's mother were rewritten between 1812 and 1819. The political and economic themes were mostly inherited. The Grimms did not invent the greedy wife or the abandoned donkey. What they did control was which tales to print and when, and adding a cheated soldier and four discarded animals in 1819, right after the wars and the famine, was itself a choice.</p>
   </details>
   <p class="hint">Tap any circle or dashed link to revisit it.</p>`;
+const finaleHTML = () => typeof C.finale === 'string' ? C.finale : FINALE_DEFAULT;
+
+let WISHES = [
+  ['Pot', 'They live in a filthy hovel the tale calls a chamber pot.', '1796', 'A young general wins victories in Italy.'],
+  ['Cottage', '"Ask for a little cottage." The sea turns green and yellow.', '1799', 'He seizes power as First Consul.'],
+  ['Castle', '"Ask for a stone castle." The sea is purple and grey.', '1802', 'Consul for life.'],
+  ['King', '"I want to be king." The sea is dark and smells foul.', '1804', 'He crowns himself Emperor of the French.'],
+  ['Emperor', '"I want to be emperor." The sea is black and foaming.', '1806', 'He ends the Holy Roman Empire.'],
+  ['Pope', '"I want to be pope." Ships fire distress guns.', '1809', 'He annexes the Papal States and arrests the pope.'],
+  ['God', '"I want to be like God." Waves as high as church towers.', '1812', 'He marches half a million soldiers into Russia.'],
+  ['Pot', '"She is sitting in her pot again." And there they sit.', '1815', 'Waterloo, then exile on St Helena.']
+];
+let SW = {
+  1812: 'In 1812 it is Snow White\'s own mother, who orders her killed and plans to eat her lungs and liver.',
+  1819: 'From 1819 on it is a stepmother. The plot is the same; only the image of the loving mother is protected.'
+};
+let RAP = [
+  ['"Tell me, Mother Gothel, my clothes are getting so tight. They don\'t fit me anymore."', '1812: she is pregnant, and later gives birth to twins.'],
+  ['"Tell me, Mother Gothel, how is it that you are so much heavier to pull up than the young prince?"', '1819: the pregnancy is gone from this moment. She gives herself away with a naive remark instead.'],
+  ['"…heavier to pull up than the young prince? He is up here with me in a moment."', '1857: the 1819 version holds through the final edition, now a book for families and children.']
+];
+if (Array.isArray(C.widgets.wish) && C.widgets.wish.length === WISHES.length) WISHES = C.widgets.wish;
+if (C.widgets.sw && typeof C.widgets.sw === 'object') SW = Object.assign(SW, C.widgets.sw);
+if (Array.isArray(C.widgets.rap) && C.widgets.rap.length === RAP.length) RAP = C.widgets.rap;
 
 /* ======================================================================
    BUILD THE MAP
    ====================================================================== */
 const world = $('#world'), svg = $('#edges'), nodesEl = $('#nodes'), labelsEl = $('#labels');
 const panel = $('#panel'), panelBody = $('#panelBody');
-let focusId = null, finished = false;
+let focusId = null, finished = false, editing = false;
 let moved = false;
 
 function nextLabel(id) {
@@ -159,18 +204,18 @@ Object.entries(NODES).forEach(([id, n]) => {
   el.style.left = n.x + 'px'; el.style.top = n.y + 'px';
   if (id === 'thesis') {
     el.innerHTML = `<div class="dot" data-open="thesis">
-      <div class="mini"><span class="k">The thesis</span><span class="t">Once Upon a Troubled Time</span></div>
+      <div class="mini"><span class="k">The thesis</span><span class="t" id="thMini">${esc(TH_TITLE)}</span></div>
       <div class="full">
         <span class="kicker">German 280 · Final project</span>
-        <h1>Once Upon a Troubled Time</h1>
-        <p class="rq">To what extent did the political instability, cultural shifts, and economic conditions of 1800s Germany influence the themes in the Brothers Grimm's fairy tales?</p>
-        <p class="thesis">${THESIS}</p>
+        <h1 id="thTitle">${esc(TH_TITLE)}</h1>
+        <p class="rq" id="thRq">${esc(TH_RQ)}</p>
+        <p class="thesis" id="thText">${THESIS}</p>
         <button class="btn" type="button" data-next="thesis">${nextLabel('thesis')}</button>
       </div>
     </div>`;
   } else {
     el.innerHTML = `<span class="q" aria-hidden="true">?</span>
-      <button class="dot" type="button" data-open="${id}"><span class="k">${n.short}</span><span class="t">${n.title}</span></button>`;
+      <button class="dot" type="button" data-open="${id}" aria-label="${esc(n.title)}"><span class="k">${esc(n.short)}</span><span class="t">${esc(n.title)}</span></button>`;
   }
   nodesEl.appendChild(el);
   n.el = el;
@@ -196,7 +241,8 @@ EDGES.forEach(e => {
     const l = document.createElement('div');
     l.className = 'link-label';
     l.style.left = g.mx + 'px'; l.style.top = g.my + 'px';
-    l.innerHTML = `<button type="button" aria-expanded="false">${e.label}</button><p>${e.text}</p>`;
+    l.innerHTML = `<button type="button" aria-expanded="false">${esc(e.label)}</button>
+      <div class="pop"><input class="edit-in" type="text" aria-label="Link name" value="${esc(e.label)}"><p>${e.text}</p></div>`;
     labelsEl.appendChild(l);
     e.labelEl = l;
     $('button', l).addEventListener('click', ev => {
@@ -206,6 +252,15 @@ EDGES.forEach(e => {
       closeLabels();
       l.classList.toggle('open', open);
       $('button', l).setAttribute('aria-expanded', String(open));
+    });
+    // editing a link
+    $('.edit-in', l).addEventListener('input', ev => {
+      e.label = ev.target.value; $('button', l).textContent = e.label;
+      C.links[e.key] = { label: e.label, text: e.text }; queueSave();
+    });
+    $('p', l).addEventListener('input', ev => {
+      e.text = ev.target.innerHTML;
+      C.links[e.key] = { label: e.label, text: e.text }; queueSave();
     });
   }
 });
@@ -223,16 +278,14 @@ REGIONS.forEach(r => {
 const cam = { x: 0, y: 0, s: 1 };
 let anim = null;
 const NO = { b: 0, r: 0 };
-const hud = () => $('.hud').offsetHeight;
+const hud = () => $('.hud').offsetHeight + (editing ? $('#editBar').offsetHeight : 0);
 
-// the part of the screen not covered by the header or a panel
 function view(inset = NO) {
   const top = hud();
   return { x0: 0, y0: top, w: innerWidth - inset.r, h: innerHeight - top - inset.b };
 }
 const minScale = (inset = NO) => { const v = view(inset); return Math.min(1, (v.w - 16) / W, (v.h - 16) / H); };
 
-// keep the map covering the visible area; center it when it is smaller
 function clamp(c, inset = NO) {
   const v = view(inset);
   c.s = Math.max(minScale(inset), Math.min(1.6, c.s));
@@ -294,18 +347,47 @@ function panelInset() {
   if (panel.hidden) return NO;
   return wide() ? { b: 0, r: panel.offsetWidth + 32 } : { b: panel.offsetHeight + 20, r: 0 };
 }
-function openPanel(html, color) {
+function openPanel(html, color, viewName) {
   panel.className = `panel ${color}`;
+  panel.dataset.view = viewName;
   panelBody.innerHTML = html;
   panel.hidden = false;
   panelBody.scrollTop = 0;
 }
-function closePanel() { panel.hidden = true; }
+function closePanel() { panel.hidden = true; panel.dataset.view = ''; }
 
 $('#panelClose').addEventListener('click', () => {
   closePanel(); setFocus(null);
   Object.assign(cam, clamp({ ...cam })); apply();
 });
+
+function fillDynamic() {
+  const tail = $('[data-dyn="soldiers-tail"]', panelBody);
+  if (tail) tail.innerHTML = state.labor === 'open'
+    ? conn('↔ Labor', 'This story belongs to two arguments: a king who abuses power, and a worker thrown away after his service.')
+    : '<p class="hint">This story isn\'t finished with you yet. Keep exploring.</p>';
+  const th = $('[data-thesis]', panelBody);
+  if (th) th.innerHTML = THESIS;
+}
+
+function renderNodePanel(id) {
+  const n = NODES[id];
+  const fields = editing
+    ? `<div class="edit-fields"><label>Small text on the bubble<input type="text" data-f="short" value="${esc(n.short)}"></label><p class="hint">Click any text below to change it. The bubble's big text is the title.</p></div>`
+    : '';
+  openPanel(`${fields}<span class="kicker" data-f="kicker">${n.kicker}</span><h2 data-f="title">${esc(n.title)}</h2>
+    <div class="body">${typeof n.body === 'string' ? n.body : n.more()}</div>
+    <div class="next"><button class="btn" type="button" data-next="${id}">${nextLabel(id)}</button></div>`, n.c, id);
+  fillDynamic();
+  if (n.init) n.init();
+  if (editing) makeEditable(panelBody);
+}
+
+function renderFinale() {
+  openPanel(finaleHTML(), 'ink', 'finale');
+  fillDynamic();
+  if (editing) makeEditable(panelBody);
+}
 
 /* ======================================================================
    STATE
@@ -328,9 +410,10 @@ function refresh(flashNew) {
   if (t) { teaserPath.setAttribute('d', curve(NODES[NODES[t].parent], NODES[t], 0).d); teaserPath.style.display = ''; }
   else teaserPath.style.display = 'none';
   const n = ORDER.filter(id => state[id] === 'open').length;
-  $('#progress').innerHTML = finished
-    ? `<b>${ORDER.length}/${ORDER.length}</b><span class="long"> discovered · connected</span>`
-    : `<b>${n}/${ORDER.length}</b><span class="long"> discovered</span>`;
+  $('#progress').innerHTML = editing ? '<b>Editing</b>'
+    : finished
+      ? `<b>${ORDER.length}/${ORDER.length}</b><span class="long"> discovered · connected</span>`
+      : `<b>${n}/${ORDER.length}</b><span class="long"> discovered</span>`;
 }
 
 function setFocus(id) {
@@ -355,11 +438,9 @@ async function goTo(id) {
     await fly(n.x, n.y, 1);
     return;
   }
-  openPanel(`<span class="kicker">${n.kicker}</span><h2>${n.title}</h2>${n.more()}<div class="next"><button class="btn" type="button" data-next="${id}">${nextLabel(id)}</button></div>`, n.c);
-  if (n.init) n.init();
+  renderNodePanel(id);
   await fly(n.x, n.y, 1, panelInset());
-  const h = $('h2', panelBody);
-  if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); }
+  if (!editing) { const h = $('h2', panelBody); if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); } }
 }
 
 function next(fromId) {
@@ -374,7 +455,7 @@ async function connectAll() {
   refresh(true);
   closeLabels(); setFocus(null);
   document.body.classList.add('connected');
-  openPanel(FINALE(), 'ink');
+  renderFinale();
   await fitTo(ORDER, panelInset());
 }
 
@@ -395,7 +476,7 @@ document.addEventListener('click', e => {
 
 $('#overviewBtn').addEventListener('click', () => {
   closeLabels(); setFocus(null);
-  if (finished) { openPanel(FINALE(), 'ink'); fitTo(ORDER, panelInset()); }
+  if (finished && !editing) { renderFinale(); fitTo(ORDER, panelInset()); }
   else { closePanel(); fitTo(visible()); }
   $('#overviewBtn').setAttribute('aria-pressed', 'true');
 });
@@ -411,7 +492,7 @@ document.addEventListener('keydown', e => {
 const vp = $('#viewport');
 const pointers = new Map();
 let start = null, pinch = null;
-const noDrag = t => t.closest('.link-label.open p, .node.thesis.focus .full');
+const noDrag = t => t.closest('.link-label.open .pop, .node.thesis.focus .full, [contenteditable="true"], input');
 
 vp.addEventListener('pointerdown', e => {
   if (noDrag(e.target)) return;
@@ -452,6 +533,7 @@ const endPointer = e => {
 window.addEventListener('pointerup', endPointer);
 window.addEventListener('pointercancel', endPointer);
 vp.addEventListener('wheel', e => {
+  if (e.target.closest('.link-label.open .pop')) return;
   e.preventDefault();
   cancelAnimationFrame(anim);
   const s = cam.s * Math.exp(-e.deltaY * .0015);
@@ -475,53 +557,160 @@ window.addEventListener('resize', () => {
 
 /* ======================================================================
    SMALL INTERACTIONS INSIDE THE PANEL
+   Their sentences are editable too (data-bind says where each one is saved).
    ====================================================================== */
-const WISHES = [
-  ['Pot', 'They live in a filthy hovel the tale calls a chamber pot.', '1796', 'A young general wins victories in Italy.'],
-  ['Cottage', '"Ask for a little cottage." The sea turns green and yellow.', '1799', 'He seizes power as First Consul.'],
-  ['Castle', '"Ask for a stone castle." The sea is purple and grey.', '1802', 'Consul for life.'],
-  ['King', '"I want to be king." The sea is dark and smells foul.', '1804', 'He crowns himself Emperor of the French.'],
-  ['Emperor', '"I want to be emperor." The sea is black and foaming.', '1806', 'He ends the Holy Roman Empire.'],
-  ['Pope', '"I want to be pope." Ships fire distress guns.', '1809', 'He annexes the Papal States and arrests the pope.'],
-  ['God', '"I want to be like God." Waves as high as church towers.', '1812', 'He marches half a million soldiers into Russia.'],
-  ['Pot', '"She is sitting in her pot again." And there they sit.', '1815', 'Waterloo, then exile on St Helena.']
-];
+function editableBinds(root) { if (editing) $$('[data-bind]', root).forEach(el => { el.contentEditable = 'true'; }); }
+
 function initWishes() {
   let wi = 0;
   const render = () => {
-    $('#wishes').innerHTML = WISHES.map((w, i) => `<span class="${i === wi ? 'now' : i < wi ? 'done' : ''}">${w[0]}</span>`).join('');
+    $('#wishes').innerHTML = WISHES.map((w, i) => `<span class="${i === wi ? 'now' : i < wi ? 'done' : ''}">${esc(w[0])}</span>`).join('');
     const w = WISHES[wi];
-    $('#wishOut').innerHTML = `<span><b>The tale:</b> ${w[1]}</span><span><span class="yr">${w[2]}</span> · <b>Napoleon:</b> ${w[3]}</span>`;
+    $('#wishOut').innerHTML = `<span><b>The tale:</b> <span data-bind="wish.${wi}.1">${esc(w[1])}</span></span><span><span class="yr">${esc(w[2])}</span> · <b>Napoleon:</b> <span data-bind="wish.${wi}.3">${esc(w[3])}</span></span>`;
     $('#wishBtn').textContent = wi === 0 ? 'Make a wish' : wi < 6 ? 'She wants more' : wi === 6 ? 'One wish too many' : 'Start the wishes over';
+    editableBinds($('#wishOut'));
   };
   $('#wishBtn').addEventListener('click', () => { wi = (wi + 1) % WISHES.length; render(); });
   render();
 }
 
-const SW = {
-  1812: 'In 1812 it is Snow White\'s own mother, who orders her killed and plans to eat her lungs and liver.',
-  1819: 'From 1819 on it is a stepmother. The plot is the same; only the image of the loving mother is protected.'
-};
 function initSnowWhite() {
-  $$('#swSeg button').forEach(b => b.addEventListener('click', () => {
-    $$('#swSeg button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
-    $('#swText').textContent = SW[b.dataset.ed];
-  }));
-  $('#swText').textContent = SW[1812];
+  const set = ed => {
+    $$('#swSeg button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.ed === ed)));
+    const p = $('#swText'); p.textContent = SW[ed]; p.dataset.bind = `sw.${ed}`;
+    editableBinds(p.parentElement);
+  };
+  $$('#swSeg button').forEach(b => b.addEventListener('click', () => set(b.dataset.ed)));
+  set('1812');
 }
 
-const RAP = [
-  ['"Tell me, Mother Gothel, my clothes are getting so tight. They don\'t fit me anymore."', '1812: she is pregnant, and later gives birth to twins.'],
-  ['"Tell me, Mother Gothel, how is it that you are so much heavier to pull up than the young prince?"', '1819: the pregnancy is gone from this moment. She gives herself away with a naive remark instead.'],
-  ['"…heavier to pull up than the young prince? He is up here with me in a moment."', '1857: the 1819 version holds through the final edition, now a book for families and children.']
-];
 function initRapunzel() {
   const set = i => {
     $$('#rapSeg button').forEach(x => x.setAttribute('aria-pressed', String(Number(x.dataset.i) === i)));
-    $('#rapLine').textContent = RAP[i][0]; $('#rapNote').textContent = RAP[i][1];
+    $('#rapLine').textContent = RAP[i][0]; $('#rapLine').dataset.bind = `rap.${i}.0`;
+    $('#rapNote').textContent = RAP[i][1]; $('#rapNote').dataset.bind = `rap.${i}.1`;
+    editableBinds($('#rapLine').parentElement);
   };
   $$('#rapSeg button').forEach(b => b.addEventListener('click', () => set(Number(b.dataset.i))));
   set(0);
+}
+
+/* ======================================================================
+   EDIT MODE
+   Only offered when the site runs through serve.py on this computer,
+   which is what lets the page write content.json.
+   ====================================================================== */
+const editBar = $('#editBar');
+let saveTimer = null;
+
+function makeEditable(root) {
+  const sel = '[data-f="kicker"], [data-f="title"], .body .sec > .label, .body .sec > p, .body > p, .facts b, .facts span, .conn b, .conn > span:not(.label), .ledger th, .ledger td, .cite, .hint, h2, .kicker, p, summary';
+  $$(sel, root).forEach(el => {
+    if (el.closest('[data-dyn], [data-thesis], .edit-fields, .next, .seg, .wishes, #wishOut')) return;
+    if (el.matches('#swText, #rapLine, #rapNote')) return; // saved through data-bind
+    el.contentEditable = 'true';
+  });
+  editableBinds(root);
+}
+
+function cleanClone(root) {
+  const c = root.cloneNode(true);
+  $$('[contenteditable]', c).forEach(el => el.removeAttribute('contenteditable'));
+  $$('#wishes, #wishOut, #swText, #rapLine, #rapNote, [data-dyn], [data-thesis]', c).forEach(el => { el.innerHTML = ''; });
+  $$('[data-bind]', c).forEach(el => el.removeAttribute('data-bind'));
+  return c;
+}
+
+function saveFromPanel(target) {
+  const view = panel.dataset.view;
+  const bindEl = target.closest('[data-bind]');
+  if (bindEl) {
+    const [kind, a, b] = bindEl.dataset.bind.split('.');
+    const text = bindEl.textContent;
+    if (kind === 'wish') { WISHES[a][b] = text; C.widgets.wish = WISHES; }
+    if (kind === 'sw') { SW[a] = text; C.widgets.sw = SW; }
+    if (kind === 'rap') { RAP[a][b] = text; C.widgets.rap = RAP; }
+    return queueSave();
+  }
+  if (view === 'finale') {
+    C.finale = cleanClone(panelBody).innerHTML.trim();
+    return queueSave();
+  }
+  const n = NODES[view]; if (!n) return;
+  const short = $('[data-f="short"]', panelBody);
+  if (short) n.short = short.value;
+  n.kicker = $('[data-f="kicker"]', panelBody).innerHTML;
+  n.title = $('[data-f="title"]', panelBody).textContent;
+  n.body = cleanClone($('.body', panelBody)).innerHTML.trim();
+  $('.dot .k', n.el).textContent = n.short;
+  $('.dot .t', n.el).textContent = n.title;
+  $('.dot', n.el).setAttribute('aria-label', n.title);
+  C.nodes[view] = { short: n.short, title: n.title, kicker: n.kicker, body: n.body };
+  queueSave();
+}
+panelBody.addEventListener('input', e => { if (editing) saveFromPanel(e.target); });
+
+// the thesis circle
+nodesEl.addEventListener('input', e => {
+  if (!editing || !e.target.closest('.node.thesis')) return;
+  TH_TITLE = $('#thTitle').textContent; TH_RQ = $('#thRq').textContent; THESIS = $('#thText').innerHTML;
+  $('#thMini').textContent = TH_TITLE;
+  C.thesis = { title: TH_TITLE, rq: TH_RQ, html: THESIS };
+  queueSave();
+});
+
+// paste as plain text, and keep Enter from splitting fields apart
+document.addEventListener('paste', e => {
+  if (!e.target.closest('[contenteditable="true"]')) return;
+  e.preventDefault();
+  document.execCommand('insertText', false, (e.clipboardData || window.clipboardData).getData('text/plain'));
+});
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || !e.target.closest('[contenteditable="true"]')) return;
+  e.preventDefault();
+  if (e.shiftKey) document.execCommand('insertLineBreak');
+  else e.target.closest('[contenteditable="true"]').blur();
+});
+
+function setStatus(text, bad) { const s = $('#editStatus'); s.textContent = text; s.classList.toggle('bad', !!bad); }
+function queueSave() {
+  setStatus('Saving…');
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(async () => {
+    try {
+      const r = await fetch('content.json', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(C, null, 2) + '\n' });
+      if (!r.ok) throw new Error(r.status);
+      setStatus('Saved to content.json');
+    } catch (err) {
+      setStatus('Not saved. Is serve.py still running?', true);
+    }
+  }, 500);
+}
+
+function enterEdit() {
+  editing = true;
+  document.body.classList.add('editing');
+  editBar.hidden = false;
+  setStatus('Click any text to change it');
+  // show every bubble and link so everything can be reached
+  ORDER.forEach(id => setState(id, 'open'));
+  refresh(false);
+  ['thTitle', 'thRq', 'thText'].forEach(id => { $('#' + id).contentEditable = 'true'; });
+  $$('.link-label p').forEach(p => { p.contentEditable = 'true'; });
+  closeLabels(); closePanel(); setFocus(null);
+  $('#editBtn').hidden = true;
+  fitTo(ORDER);
+}
+$('#editBtn').addEventListener('click', enterEdit);
+$('#editDone').addEventListener('click', () => location.reload());
+$('#editEnding').addEventListener('click', async () => {
+  closeLabels(); setFocus(null);
+  renderFinale();
+  await fitTo(ORDER, panelInset());
+});
+
+if (['localhost', '127.0.0.1'].includes(location.hostname)) {
+  fetch('__edit', { cache: 'no-store' }).then(r => { if (r.ok) $('#editBtn').hidden = false; }).catch(() => {});
 }
 
 /* ======================================================================
